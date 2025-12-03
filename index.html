@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- === INICIO DEL BLOQUE APP MÓVIL === -->
+<!-- Hace que la App se vea a pantalla completa (sin barras del navegador) -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+
+<!-- Icono para iPhone/Android (Usa el Emoji de dinero como icono) -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💸</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%231e293b%22/><text x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22central%22 text-anchor=%22middle%22 font-size=%2270%22>💸</text></svg>">
+<!-- === FIN DEL BLOQUE APP MÓVIL === -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wallet Pro</title>
+<!-- Icono de Billetera (Emoji) -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💸</text></svg>">
+    <!-- Iconos -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Librería para PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8; /* Azul Cielo */
+            --danger: #ef4444;
+            --success: #22c55e;
+            --radius: 16px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px; /* Ancho tipo móvil */
+            padding: 20px;
+            padding-bottom: 100px; /* Espacio para botón flotante */
+            position: relative;
+        }
+
+        /* Cabecera y Filtros */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        h1 { font-size: 1.5rem; margin: 0; font-weight: 700; }
+        
+        .month-selector {
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid #334155;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        /* Tarjeta de Balance */
+        .balance-card {
+            background: linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%);
+            padding: 25px;
+            border-radius: var(--radius);
+            margin-bottom: 25px;
+            box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.4);
+            text-align: center;
+        }
+
+        .balance-title { font-size: 0.9rem; opacity: 0.9; margin-bottom: 5px; }
+        .balance-amount { font-size: 2.5rem; font-weight: 800; margin: 0; }
+
+        /* Contenedor del Gráfico */
+        .chart-wrapper {
+            background: var(--card);
+            padding: 15px;
+            border-radius: var(--radius);
+            margin-bottom: 25px;
+            height: 220px;
+            position: relative;
+        }
+
+        /* Lista de Transacciones */
+        .section-title {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-pdf {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: var(--accent);
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .transaction-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .transaction-item {
+            background: var(--card);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: transform 0.2s;
+        }
+
+        .t-info { display: flex; align-items: center; gap: 15px; }
+        
+        .t-icon {
+            width: 40px;
+            height: 40px;
+            background: #334155;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: var(--accent);
+        }
+
+        .t-details h4 { margin: 0; font-size: 1rem; font-weight: 600; }
+        .t-details small { color: var(--text-muted); font-size: 0.8rem; }
+        
+        .t-amount { font-weight: 700; font-size: 1rem; }
+        .delete-btn { 
+            background: none; border: none; color: #ef4444; 
+            margin-left: 10px; cursor: pointer; opacity: 0.5;
+        }
+
+        /* Formulario Flotante (Modal) */
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px; /* Centrado en desktop, derecha en mobile */
+            width: 60px;
+            height: 60px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: #fff;
+            box-shadow: 0 10px 20px rgba(56, 189, 248, 0.4);
+            cursor: pointer;
+            border: none;
+            z-index: 100;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 200;
+            justify-content: center;
+            align-items: flex-end; /* Sheet style on mobile */
+        }
+
+        .modal-content {
+            background: var(--card);
+            width: 100%;
+            max-width: 480px;
+            padding: 30px;
+            border-radius: 25px 25px 0 0;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        input, select {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: var(--bg);
+            border: 1px solid #334155;
+            color: white;
+            border-radius: 12px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+
+        .btn-block {
+            width: 100%;
+            padding: 15px;
+            background: var(--accent);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        
+        .close-modal {
+            text-align: center;
+            margin-top: 15px;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        /* Responsive ajuste para botón flotante */
+        @media (min-width: 481px) {
+            .fab { right: calc(50% - 240px + 30px); } /* Alinear con el contenedor */
+            .modal { align-items: center; }
+            .modal-content { border-radius: 25px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>Mi Billetera</h1>
+        <select id="monthFilter" class="month-selector" onchange="renderApp()">
+            <!-- Se llena con JS -->
+        </select>
+    </header>
+
+    <div class="balance-card">
+        <div class="balance-title">Gasto Total del Mes</div>
+        <div class="balance-amount" id="totalAmount">$0.00</div>
+    </div>
+
+    <div class="chart-wrapper">
+        <canvas id="expenseChart"></canvas>
+    </div>
+
+    <div class="section-title">
+        <span>Movimientos</span>
+        <button class="btn-pdf" onclick="generatePDF()">
+            <i class="fas fa-file-pdf"></i> Descargar PDF
+        </button>
+    </div>
+
+    <ul class="transaction-list" id="transactionList">
+        <!-- Lista de items -->
+    </ul>
+</div>
+
+<!-- Botón Flotante -->
+<button class="fab" onclick="toggleModal(true)">
+    <i class="fas fa-plus"></i>
+</button>
+
+<!-- Modal de Agregar Gasto -->
+<div class="modal" id="addModal">
+    <div class="modal-content">
+        <h2 style="margin-top:0">Nuevo Gasto</h2>
+        <input type="date" id="dateInput">
+        <input type="text" id="descInput" placeholder="Descripción (ej: Comida)">
+        <input type="number" id="amountInput" placeholder="Monto">
+        <select id="catInput">
+            <option value="food">🍔 Comida</option>
+            <option value="transport">🚗 Transporte</option>
+            <option value="home">🏠 Hogar</option>
+            <option value="fun">🎉 Entretenimiento</option>
+            <option value="shopping">🛍️ Compras</option>
+            <option value="bills">📄 Facturas</option>
+            <option value="other">📦 Otros</option>
+        </select>
+        <button class="btn-block" onclick="addTransaction()">Guardar Gasto</button>
+        <div class="close-modal" onclick="toggleModal(false)">Cancelar</div>
+    </div>
+</div>
+
+<script>
+    // Configuración Inicial
+    let transactions = JSON.parse(localStorage.getItem('wallet_pro_db')) || [];
+    let myChart = null;
+    
+    // Iconos por categoría
+    const icons = {
+        food: 'fa-burger',
+        transport: 'fa-car',
+        home: 'fa-house',
+        fun: 'fa-gamepad',
+        shopping: 'fa-bag-shopping',
+        bills: 'fa-file-invoice-dollar',
+        other: 'fa-box'
+    };
+
+    // Inicializar App
+    init();
+
+    function init() {
+        populateMonthSelector();
+        // Setear fecha de hoy en el input del modal
+        document.getElementById('dateInput').valueAsDate = new Date();
+        renderApp();
+    }
+
+    // Llenar selector de fechas (Últimos 12 meses)
+    function populateMonthSelector() {
+        const select = document.getElementById('monthFilter');
+        const months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+        const today = new Date();
+        
+        // Agregar opción "Todos"
+        // select.innerHTML = '<option value="all">Todo el Historial</option>'; 
+        
+        // Agregar mes actual y anteriores
+        for(let i=0; i<6; i++) {
+            const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
+            const value = `${d.getFullYear()}-${d.getMonth()}`; // formato "2024-11"
+            const label = `${months[d.getMonth()]} ${d.getFullYear()}`;
+            const option = document.createElement('option');
+            option.value = value;
+            option.text = label;
+            select.appendChild(option);
+        }
+    }
+
+    function toggleModal(show) {
+        document.getElementById('addModal').style.display = show ? 'flex' : 'none';
+    }
+
+    function addTransaction() {
+        const date = document.getElementById('dateInput').value;
+        const desc = document.getElementById('descInput').value;
+        const amount = parseFloat(document.getElementById('amountInput').value);
+        const category = document.getElementById('catInput').value;
+
+        if(!desc || isNaN(amount) || !date) {
+            alert("Por favor completa todos los datos");
+            return;
+        }
+
+        transactions.push({
+            id: Date.now(),
+            date,
+            desc,
+            amount,
+            category
+        });
+
+        localStorage.setItem('wallet_pro_db', JSON.stringify(transactions));
+        toggleModal(false);
+        renderApp();
+        
+        // Limpiar
+        document.getElementById('descInput').value = '';
+        document.getElementById('amountInput').value = '';
+    }
+
+    function deleteTransaction(id) {
+        if(confirm("¿Eliminar este gasto?")) {
+            transactions = transactions.filter(t => t.id !== id);
+            localStorage.setItem('wallet_pro_db', JSON.stringify(transactions));
+            renderApp();
+        }
+    }
+
+    function getFilteredTransactions() {
+        const filterValue = document.getElementById('monthFilter').value;
+        if(filterValue === 'all') return transactions;
+
+        const [year, month] = filterValue.split('-');
+        return transactions.filter(t => {
+            const tDate = new Date(t.date); // Necesitamos parsear la fecha guardada (YYYY-MM-DD)
+            // Ajuste de zona horaria simple: usar componentes UTC o setear horas a 12
+            // Simplificación: comparar año y mes
+            // Ojo: getMonth() es 0-indexado, date input string es 1-based parts
+            // Mejor approach:
+            const tYear = parseInt(t.date.split('-')[0]);
+            const tMonth = parseInt(t.date.split('-')[1]) - 1; // 0-11
+            
+            return tYear == year && tMonth == month;
+        });
+    }
+
+    function renderApp() {
+        const filtered = getFilteredTransactions();
+        
+        // Ordenar por fecha (más reciente primero)
+        filtered.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+        // 1. Actualizar Lista
+        const list = document.getElementById('transactionList');
+        list.innerHTML = '';
+        let total = 0;
+        const categoriesTotal = {};
+
+        if(filtered.length === 0) {
+            list.innerHTML = '<li style="text-align:center; color:#666; padding:20px;">Sin gastos este mes</li>';
+        }
+
+        filtered.forEach(t => {
+            total += t.amount;
+            
+            // Sumar para gráfico
+            categoriesTotal[t.category] = (categoriesTotal[t.category] || 0) + t.amount;
+
+            const li = document.createElement('li');
+            li.className = 'transaction-item';
+            li.innerHTML = `
+                <div class="t-info">
+                    <div class="t-icon"><i class="fas ${icons[t.category]}"></i></div>
+                    <div class="t-details">
+                        <h4>${t.desc}</h4>
+                        <small>${t.date}</small>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center;">
+                    <span class="t-amount">-$${t.amount.toLocaleString()}</span>
+                    <button class="delete-btn" onclick="deleteTransaction(${t.id})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `;
+            list.appendChild(li);
+        });
+
+        // 2. Actualizar Balance
+        document.getElementById('totalAmount').innerText = '$' + total.toLocaleString();
+
+        // 3. Actualizar Gráfico
+        updateChart(categoriesTotal);
+    }
+
+    function updateChart(dataObj) {
+        const ctx = document.getElementById('expenseChart').getContext('2d');
+        const labels = Object.keys(dataObj).map(k => {
+            // Traducir labels para el gráfico
+            const dict = {food:'Comida', transport:'Transporte', home:'Hogar', fun:'Diversión', shopping:'Compras', bills:'Facturas', other:'Otros'};
+            return dict[k] || k;
+        });
+        const data = Object.values(dataObj);
+
+        if(myChart) myChart.destroy();
+
+        // Si no hay datos, mostrar gráfico vacío o nada
+        if(data.length === 0) return;
+
+        myChart = new Chart(ctx, {
+            type: 'bar', // Cambiado a barras para variar, o 'doughnut'
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Gastos',
+                    data: data,
+                    backgroundColor: ['#38bdf8', '#818cf8', '#c084fc', '#f472b6', '#fb7185', '#34d399', '#94a3b8'],
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' } },
+                    x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+                }
+            }
+        });
+    }
+
+    // Función para Exportar PDF
+    function generatePDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        
+        // Título del PDF
+        const filterText = document.getElementById('monthFilter').options[document.getElementById('monthFilter').selectedIndex].text;
+        doc.setFontSize(18);
+        doc.text(`Reporte de Gastos - ${filterText}`, 14, 22);
+        
+        // Obtener datos actuales
+        const data = getFilteredTransactions().map(t => [
+            t.date,
+            t.desc,
+            t.category.toUpperCase(),
+            `$${t.amount.toLocaleString()}`
+        ]);
+
+        // Generar tabla
+        doc.autoTable({
+            head: [['Fecha', 'Descripción', 'Categoría', 'Monto']],
+            body: data,
+            startY: 30,
+            theme: 'grid',
+            headStyles: { fillColor: [56, 189, 248] }, // Color Azul del tema
+        });
+
+        // Guardar
+        doc.save(`gastos_${filterText}.pdf`);
+    }
+</script>
+
+</body>
+</html>
